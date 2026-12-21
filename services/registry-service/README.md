@@ -167,3 +167,23 @@ second to each individual route or performance on a larger dataset.
 
 Measured results: [benchmark report](../../docs/registry-benchmark.md).
 Implementation decisions: [judgment log](../../docs/judgment-log.md).
+
+## Plot photos (S3)
+
+`POST /v1/plots/{id}/photo` (multipart field `file`, JPEG/PNG/WebP, 1 byte to 5 MB) stores the bytes in S3 under
+`{farm_id}/{plot_id}/photo` and the key plus content type in the `plot_photos` table; `GET` returns them.
+Errors are `application/problem+json`: `404 NOT_FOUND` (unknown plot or no photo), `422 VALIDATION` (bad file, S3 is not
+called), `503 UNAVAILABLE` (any boto3 error, the stored key stays unchanged). Set `AWS_S3_BUCKET` and `AWS_REGION`;
+credentials are never configured in code or `.env`: boto3 finds `~/.aws/credentials` locally and the instance role on EC2.
+
+Tests use [moto](https://docs.getmoto.org/) (`tests/test_photos.py`). `tests/conftest.py` gives every test fake credentials
+and points boto3 at empty config files, so no test can reach a real bucket, also on a laptop with `~/.aws`. The
+`plot_photos` table is created on first use (`CREATE TABLE IF NOT EXISTS`); the registry has no migration tool yet.
+Deleting a plot removes its photo row but leaves the object in S3.
+
+### What the moto tests prove, and what they do not
+
+They prove the key layout, the stored bytes and content type, overwrite behavior, validation before S3, and that every
+boto3 failure becomes a 503 without touching the stored key. They do not prove the real IAM policy
+(`s3:PutObject` / `s3:GetObject` on the bucket), the bucket's region and name, credentials from the instance role,
+real network failures and timeouts, or S3's actual size and eventual-consistency behavior.

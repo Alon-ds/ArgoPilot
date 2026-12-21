@@ -4,10 +4,12 @@ version = "0.1.0"
 description = "AgroPilot registry service."
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.45.6",
     "fastapi>=0.115.0",
     "psycopg[binary]>=3,<4",
     "pydantic>=2,<3",
     "pydantic-settings>=2,<3",
+    "python-multipart>=0.0.37",
     "sqlalchemy>=2,<3",
     "uvicorn>=0.32.0",
 ]
@@ -17,6 +19,7 @@ package = false
 
 [dependency-groups]
 dev = [
+    "moto[s3]>=5",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.6",

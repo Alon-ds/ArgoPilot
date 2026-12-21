@@ -8,6 +8,8 @@ from sqlalchemy.exc import ArgumentError
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
     database_url: str
+    aws_s3_bucket: str = ""
+    aws_region: str = "us-east-1"
 
     @field_validator("database_url")
     @classmethod
