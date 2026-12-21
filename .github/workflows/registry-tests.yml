@@ -40,7 +40,7 @@ jobs:
         run: uv sync --locked --python "${{ matrix.python-version }}"
 
       - name: Run tests with coverage
-        run: uv run --no-sync python -m pytest --cov --cov-report=term --cov-report=html
+        run: uv run --no-sync python -m pytest -n auto --cov --cov-report=term --cov-report=html
 
       - name: Upload coverage report
         if: always()
