@@ -17,7 +17,7 @@
 1. ענף `p3` מ-`main`.
 2. מחכים עם ה-deploy עד שה-CI ירוק, כי deploy על CI אדום לא שווה כלום.
 
-### 1. בדיקות API (registry, weather, planner)
+### 1. בדיקות API (registry, weather, planner) – בוצע, 100% ענפים בשלושתם
 1. הוספת `pytest-xdist` ו-`pytest-cov` לכל שירות, והרצה עם `pytest -n auto --cov --cov-branch`.
 2. `fail_under` ב-`pyproject.toml` של weather ו-planner, על המספר שמחזיקים בפועל. רשימת שורות חסרות ב-PR אם מתחת ל-100.
 3. בידוד: כל טסט עם DB משלו (`tmp_path`) ו-cache משלו. בדיקה שהסדר לא משנה (`-p no:randomly` ואז `pytest-randomly` או `-n auto` כמה פעמים).
@@ -75,3 +75,20 @@
 ## שאלות פתוחות
 - האם ה-EC2 וה-Elastic IP כבר קיימים, ויש לך גישת SSH ל-secrets?
 - האם לעשות גם את הבונוס?
+
+## אחרי P3 – שאר הנושאים מה-README
+
+הסדר לפי ה-README של הקורס. הקישורים בקובץ `README.md` של `alonitac/OzVeruach26`.
+
+| # | נושא | מה לעשות |
+|---|------|----------|
+| 17 | CD עם GitHub Actions | נכלל ב-P3, שלב 4 |
+| 18 | S3 | נכלל ב-P3 (בונוס moto), שלב 6 |
+| – | Mid-project | אחרי P3, לפי `tasks/mid_project.md` |
+| 19 | RAGFlow | לעבור על המדריך ולהחליט איפה זה נכנס ב-AgroPilot |
+| 20 | סוכני AI עם LangGraph | כנ"ל |
+| 21 | Langfuse (observability) | כנ"ל |
+| 22 | MCP | כנ"ל |
+| 23 | Docker containers | אפשר לשלב קודם עם ה-deploy (postgres בקונטיינר) |
+
+המדריכים האלה עוד לא נקראו, ולכן אין עדיין שלבים מפורטים. אפרט אותם אחרי שאעבור עליהם.
