@@ -8,6 +8,15 @@ test("lists farms, their plot links and empty farms", async ({ page }) => {
   await page.getByRole("link", { name: /South tomato block/ }).click();
   await expect(page.getByRole("heading", { name: "Water for 38 minutes" })).toBeVisible();
 });
+test("grower path: open the farm list, open a plot and read today's recommendation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /South tomato block/ }).click();
+  await expect(page).toHaveURL(plotPath);
+  // Either answer is a valid recommendation; anything else (blank, error) is not.
+  await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("heading", { level: 2 }))
+    .filter({ hasText: /^(Water for \d+ minutes|No irrigation today)$/ })).toBeVisible();
+  await expect(page.locator('[data-slot="alert"]')).toHaveCount(0);
+});
 test("375 px: today is above the fold, table fits, browser calls no services", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   const serviceRequests: string[] = [];

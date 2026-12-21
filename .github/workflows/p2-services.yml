@@ -79,10 +79,36 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+  ui-tests:
+    # Real Chromium against the built app. Services are local mocks, so the page
+    # renders with Open-Meteo and AWS unreachable.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REGISTRY_URL: http://127.0.0.1:8000
+      WEATHER_URL: http://127.0.0.1:8001
+      PLANNER_URL: http://127.0.0.1:8002
+      PLAN_TIMEZONE: Asia/Jerusalem
+    defaults:
+      run:
+        working-directory: services/frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: services/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
       - run: npm exec -- playwright install --with-deps chromium
       - run: npm test
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: frontend-browser-results
-          path: services/frontend/test-results/
+          name: playwright-report
+          path: |
+            services/frontend/playwright-report/
+            services/frontend/test-results/
