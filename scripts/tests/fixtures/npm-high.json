@@ -1,0 +1,32 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "fixture-high": {
+      "name": "fixture-high",
+      "severity": "high",
+      "via": [
+        {
+          "source": 1,
+          "name": "fixture-high",
+          "severity": "high"
+        }
+      ],
+      "range": "*",
+      "fixAvailable": true
+    },
+    "fixture-low": {
+      "name": "fixture-low",
+      "severity": "low",
+      "via": [
+        {
+          "source": 1,
+          "name": "fixture-low",
+          "severity": "low"
+        }
+      ],
+      "range": "*",
+      "fixAvailable": true
+    }
+  },
+  "metadata": {}
+}
