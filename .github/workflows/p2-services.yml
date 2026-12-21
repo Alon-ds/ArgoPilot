@@ -55,7 +55,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
       - run: uv sync --locked --python 3.12
       - run: uv run --no-sync python -m seed
-      - run: uv run --no-sync python -m pytest tests/test_postgres.py
+      - run: uv run --no-sync python -m pytest -n auto tests/test_postgres.py tests/test_db.py
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -187,3 +187,20 @@ They prove the key layout, the stored bytes and content type, overwrite behavior
 boto3 failure becomes a 503 without touching the stored key. They do not prove the real IAM policy
 (`s3:PutObject` / `s3:GetObject` on the bucket), the bucket's region and name, credentials from the instance role,
 real network failures and timeouts, or S3's actual size and eventual-consistency behavior.
+
+## Data access layer and database tests
+
+All SQL lives in `repository.py`; route handlers call it and turn `None` or an integrity problem into the problem+json
+response. `tests/test_db.py` calls it directly, with no HTTP, on a fresh empty database per test: SQLite always, and
+PostgreSQL when `TEST_POSTGRES_URL` is set (each test gets its own schema, so they run in parallel). They cover round
+trips, constraints (unknown foreign key, duplicate name, missing required value), the `farm_id`/`name` uniqueness being
+case-sensitive on both engines, and a place where the engines differ: SQLite stores text in a numeric column,
+PostgreSQL refuses it.
+
+```bash
+# throwaway PostgreSQL for the tests
+docker run -d --rm --name registry-test-db -e POSTGRES_PASSWORD=test -e POSTGRES_DB=registry_test \
+  -p 5433:5432 --tmpfs /var/lib/postgresql/data postgres:17
+TEST_POSTGRES_URL=postgresql+psycopg://postgres:test@127.0.0.1:5433/registry_test \
+  uv run --no-sync python -m pytest tests/test_db.py
+```

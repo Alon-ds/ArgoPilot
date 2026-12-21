@@ -8,6 +8,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
+import repository
 from config import settings
 from database import connect_database
 from plots import find_plot
@@ -18,25 +19,10 @@ router = APIRouter(prefix="/v1/plots", tags=["photos"])
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
-CREATE_TABLE = """
-CREATE TABLE IF NOT EXISTS plot_photos (
-  plot_id      TEXT PRIMARY KEY REFERENCES plots(id) ON DELETE CASCADE,
-  s3_key       TEXT NOT NULL,
-  content_type TEXT NOT NULL
-)
-"""
-
-
 class PhotoUploaded(BaseModel):
     plot_id: UUID
     key: str
     content_type: str
-
-
-def ensure_table(connection) -> None:
-    # The registry has no migration tool yet; creating the table here keeps
-    # databases that were seeded before this feature working.
-    connection.execute(CREATE_TABLE)
 
 
 def s3_client():
@@ -55,7 +41,7 @@ def storage_unavailable(error: Exception) -> HTTPException:
 @router.post("/{plot_id}/photo", response_model=PhotoUploaded, status_code=201)
 def upload_photo(plot_id: UUID, file: UploadFile):
     with connect_database() as connection:
-        ensure_table(connection)
+        repository.ensure_photo_table(connection)
         plot = find_plot(connection, str(plot_id))
     if file.content_type not in PHOTO_TYPES:
         raise HTTPException(status_code=422, detail="Photo must be image/jpeg, image/png or image/webp.")
@@ -74,22 +60,16 @@ def upload_photo(plot_id: UUID, file: UploadFile):
         raise storage_unavailable(error) from error
 
     with connect_database() as connection:
-        connection.execute("DELETE FROM plot_photos WHERE plot_id = ?", (plot["id"],))
-        connection.execute(
-            "INSERT INTO plot_photos (plot_id, s3_key, content_type) VALUES (?, ?, ?)",
-            (plot["id"], key, file.content_type),
-        )
+        repository.replace_photo(connection, plot["id"], key, file.content_type)
     return {"plot_id": plot["id"], "key": key, "content_type": file.content_type}
 
 
 @router.get("/{plot_id}/photo")
 def download_photo(plot_id: UUID) -> Response:
     with connect_database() as connection:
-        ensure_table(connection)
+        repository.ensure_photo_table(connection)
         find_plot(connection, str(plot_id))
-        photo = connection.execute(
-            "SELECT s3_key, content_type FROM plot_photos WHERE plot_id = ?", (str(plot_id),)
-        ).fetchone()
+        photo = repository.get_photo(connection, str(plot_id))
     if photo is None:
         raise HTTPException(status_code=404, detail="This plot has no photo yet.")
     try:
