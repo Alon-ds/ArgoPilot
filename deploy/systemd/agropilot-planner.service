@@ -1,0 +1,15 @@
+[Unit]
+Description=AgroPilot planner
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@/services/planner-service
+EnvironmentFile=@APP_DIR@/services/planner-service/.env
+ExecStart=@APP_DIR@/services/planner-service/.venv/bin/uvicorn main:app --factory --host 127.0.0.1 --port 8002 --no-access-log
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

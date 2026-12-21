@@ -1,0 +1,15 @@
+[Unit]
+Description=AgroPilot frontend
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@/services/frontend
+EnvironmentFile=@APP_DIR@/services/frontend/.env
+ExecStart=/usr/bin/npm run start -- --hostname 0.0.0.0 --port 3000
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
