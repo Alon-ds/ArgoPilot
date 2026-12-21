@@ -76,19 +76,40 @@
 - האם ה-EC2 וה-Elastic IP כבר קיימים, ויש לך גישת SSH ל-secrets?
 - האם לעשות גם את הבונוס?
 
-## אחרי P3 – שאר הנושאים מה-README
+## אחרי P3 – שאר הקורס (על סמך המדריכים עצמם)
 
-הסדר לפי ה-README של הקורס. הקישורים בקובץ `README.md` של `alonitac/OzVeruach26`.
+סדר מומלץ: Docker ← Mid-project (spec) ← RAGFlow ← LangGraph `agent-service` ← Langfuse ← MCP.
 
-| # | נושא | מה לעשות |
-|---|------|----------|
-| 17 | CD עם GitHub Actions | נכלל ב-P3, שלב 4 |
-| 18 | S3 | נכלל ב-P3 (בונוס moto), שלב 6 |
-| – | Mid-project | אחרי P3, לפי `tasks/mid_project.md` |
-| 19 | RAGFlow | לעבור על המדריך ולהחליט איפה זה נכנס ב-AgroPilot |
-| 20 | סוכני AI עם LangGraph | כנ"ל |
-| 21 | Langfuse (observability) | כנ"ל |
-| 22 | MCP | כנ"ל |
-| 23 | Docker containers | אפשר לשלב קודם עם ה-deploy (postgres בקונטיינר) |
+### A. Docker containers (מדריך 23)
+- תרגיל: בדיקות DB של ה-registry, גם על SQLite וגם על PostgreSQL (`postgres:17` עם `--tmpfs` על פורט 5433).
+- דרוש: שכבת גישה לנתונים במודול אחד (היום השאילתות יושבות בתוך ה-handlers ב-`plots.py` ו-`farms.py`), fixture בשם `session`, `tests/test_db.py` ו-100% ענפים.
+- עוד: לא לשנות קוד כדי שטסט יעבור; באג שנמצא ← לעצור ולדווח. ה-job `postgres` ב-CI כבר קיים ואפשר להרחיב אותו.
 
-המדריכים האלה עוד לא נקראו, ולכן אין עדיין שלבים מפורטים. אפרט אותם אחרי שאעבור עליהם.
+### B. Mid-project (`tasks/mid_project.md`)
+- Part 1: `docs/spec.md`, עד 4 עמודים: עסק, פתרון, זרימת משתמש, ארכיטקטורה, FR/NFR, מודל נתונים, ארכיטקטורת ענן ב-AWS, תוכנית בדיקות. PR ל-`main`, ולא מתחילים במימוש לפני אישור.
+- Part 2: לפחות 2 שירותים על HTTP, שגיאות מובנות, בדיקות עם mocks, CI ו-CD ל-EC2, פיצ'ר AI עם Langfuse, UI בסיסי, ענפים ו-PR מהיום הראשון.
+- שימו לב: התאריכים במשימה (02-12, 12-12 ו-15-12-2026) כבר עברו ביחס להיום (21-12-2026). כדאי לברר עם הצוות אם יש הארכה.
+- צריך פרויקט שהוא לא עותק של AgroPilot. זו החלטה שלך, ולא משהו שאפשר לקבל ממני כברירת מחדל.
+
+### C. RAGFlow (מדריך 19)
+- דורש מכונה עם 4 ליבות, 16GB RAM פנויים ו-50GB דיסק. ה-EC2 הנוכחי לא יספיק, ולכן אין להריץ אותו עליו.
+- שלבים: `git clone` של ragflow ו-`git checkout v1.0.0-rc2`, `docker compose up -d`, התחברות ב-`http://<ip>`, חיבור Bedrock (מפתח API באזור `us-east-1`; מודלים `amazon.nova-pro-v1:0` ו-`amazon.titan-embed-text-v2:0`).
+- אחר כך: העלאת מסמכי FAO-56 ופתקי `agropilot-notes/`, בדיקת ה-chunks, בדיקת retrieval והקמת chat assistant.
+- דרוש מפתח Bedrock ממך. אני לא אבקש אותו בצ'אט, וצריך לשמור אותו כסוד ולא בקוד.
+
+### D. סוכן LangGraph – `services/agent-service` (מדריך 20)
+- ארבעה שלבים במדריך: (1) סוכן שקורא את התוכנית, (2) החלפת emitter עם אישור אנושי, (3) התאמת תוכנית עם זיכרון ארוך טווח, (4) triage והעברה לאגרונום אנושי.
+- תרגילים: PostgresSaver במסד `agent`, שירות FastAPI על פורט 8003 עם כותרת `X-Farm-Id` ועמוד צ'אט ב-frontend, בדיקות לגרף בלי מודל (`after_triage`, `after_agent`, אישור `change_emitter`, `plot_id` זר נדחה, התאמה של 50% נדחית).
+- ה-deploy יצטרך להוסיף את השירות הרביעי (יחידת systemd ו-`/health`) ובסיס נתונים נוסף.
+
+### E. Langfuse (מדריך 21)
+- שירות נפרד עם `docker compose` (Postgres, ClickHouse, Redis, MinIO): לא בתוך הריפו, ולא על אותה מכונה כמו RAGFlow בלי להזיז פורטים.
+- אחרי שמקימים פרויקט `agropilot` ומקבלים מפתחות, מוסיפים אותם ל-`.env` של `agent-service`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`, `LANGFUSE_TRACING_ENVIRONMENT`. המפתח הסודי נשמר רק כסוד.
+- instrumentation: session = `thread_id`, user = החווה, ו-tags.
+
+### F. MCP (מדריך 22)
+- `.mcp.json` בשורש הריפו: GitHub (HTTP עם `headersHelper` שמבוסס על `gh auth token`) ו-AWS (stdio דרך `uvx mcp-proxy-for-aws`).
+- אפשרות מתקדמת: לחשוף את AgroPilot עצמו כ-MCP server, או לחבר את סוכן LangGraph לשרתי MCP.
+
+## דברים שחוסמים אותי כרגע
+- אין לי EC2, Docker או מפתחות AWS/Bedrock בסביבה הזו: את ההרצה האמיתית אתה עושה, ואני כותב ובודק מה שאפשר מקומית.
