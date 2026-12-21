@@ -26,19 +26,19 @@
 6. העלאת דוח HTML עם `if: always()` (`--cov-report=html`, `actions/upload-artifact`).
 7. job נפרד ב-matrix לכל שירות, מקבילי.
 
-### 2. טסטי UI (Playwright)
+### 2. טסטי UI (Playwright) – בוצע
 1. טסט אחד של מסלול המגדל: `/` ← North block ← "Water for … minutes" או "No irrigation today".
 2. ה-job רץ במקביל ל-jobs של ה-API, מתקין Chromium (`playwright install --with-deps chromium`).
 3. העמוד חייב להציג תוכנית בלי Open-Meteo ו-AWS: משתמשים ב-`mock-services.mjs` הקיים.
 4. העלאת `test-results/` ו-`playwright-report/` עם `if: always()`.
 
-### 3. ביקורת תלויות (audit)
+### 3. ביקורת תלויות (audit) – בוצע
 1. Frontend: `npm audit --audit-level=critical`.
 2. סקריפט שער לפייתון (למשל `scripts/audit_gate.py`): מריץ `uv audit --locked --output-format json`, נכשל רק על critical (תווית GHSA או CVSS ≥ 9.0), מדפיס את השאר ויוצא 0.
 3. טסטים לשער עם fixtures של דוחות (לא חבילות): critical ← exit≠0, high ← exit 0, הדוח האמיתי ← exit 0. אחד לשירות פייתון ואחד ל-frontend. לא נוגעים ב-`uv.lock` / `package-lock.json`.
 4. מחליפים את `npm audit --audit-level=low` ו-`uv audit` הקיימים בשער החדש.
 
-### 4. Deploy לכל ה-stack
+### 4. Deploy לכל ה-stack – נכתב, לא הורץ מול EC2 (ראו docs/p3-deploy.md)
 1. סקריפט `deploy/deploy.sh` (idempotent): מותקן על מכונה ריקה וגם על מכונה שעברה 20 deploys.
    - התקנת git, `uv`, Node, Docker אם חסרים.
    - clone/fetch ו-`git checkout ${{ github.sha }}` (לא `main`), כדי ש-re-run של deploy ישן יחזיר commit ישן.
@@ -57,7 +57,7 @@
 2. re-run של ה-deploy הירוק האחרון ← המכונה על ה-commit הישן וה-`/health` עובר.
 3. פתיחת `http://<elastic-ip>:3000` וקריאת התוכנית של North block. צילומי מסך ל-PR.
 
-### 6. בונוס – תמונות עם moto
+### 6. בונוס – תמונות עם moto – חסום: פיצ'ר התמונות לא קיים בריפו
 1. `moto` בתלויות dev של registry.
 2. fixture שמגדיר משתני סביבה מזויפים (`AWS_ACCESS_KEY_ID=testing` וכו') ו-`AWS_CONFIG_FILE`/`AWS_SHARED_CREDENTIALS_FILE` לקובץ ריק, כדי ש-`~/.aws/credentials` לא ישפיע.
 3. שימוש ב-`mock_aws` ויצירת ה-client אחרי הפעלת ה-mock (לשים לב לרגע קריאת ה-settings ויצירת ה-boto3 client).
