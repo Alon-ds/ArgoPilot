@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [registry-service, weather-service, planner-service]
+        service: [registry-service, weather-service, planner-service, agent-service]
     defaults:
       run:
         working-directory: services/${{ matrix.service }}

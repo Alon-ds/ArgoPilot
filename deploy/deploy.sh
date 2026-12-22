@@ -9,7 +9,7 @@
 #   REPO_URL            https clone URL, e.g. https://github.com/owner/repo.git
 #   GH_TOKEN            read-only token used for the fetch; never written to disk
 #   POSTGRES_PASSWORD   database password (Actions secret)
-#   AWS_S3_BUCKET, AWS_REGION   registry photo storage. No access keys: the
+#   AWS_S3_BUCKET, AWS_REGION   registry photo storage and the agent's Bedrock region. No access keys: the
 #                       instance uses its IAM role.
 # Optional: APP_DIR (default ~/ArgoPilot), PLAN_TIMEZONE (default Asia/Jerusalem)
 set -euo pipefail
@@ -22,7 +22,7 @@ APP_USER="$(id -un)"
 PG_CONTAINER=agropilot-postgres
 PG_VOLUME=agropilot-pgdata
 PG_IMAGE=postgres:16
-SERVICES=(registry weather planner frontend)
+SERVICES=(registry weather planner agent frontend)
 export PATH="$HOME/.local/bin:$PATH"
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -81,6 +81,10 @@ for _ in $(seq 60); do
 done
 docker_cmd exec "$PG_CONTAINER" pg_isready -U registry -d registry -q \
   || { echo "postgres did not become ready" >&2; exit 1; }
+# The agent keeps conversations, adjustments and cases in its own database.
+if [[ "$(docker_cmd exec "$PG_CONTAINER" psql -U registry -d registry -tAc "select 1 from pg_database where datname='agent'")" != "1" ]]; then
+  docker_cmd exec "$PG_CONTAINER" psql -q -U registry -d registry -c "create database agent"
+fi
 # The password only applies at first init of the volume; keep it in step with the secret.
 docker_cmd exec -i "$PG_CONTAINER" psql -q -U registry -d registry -v ON_ERROR_STOP=1 \
   -v pw="$POSTGRES_PASSWORD" <<<"ALTER USER registry PASSWORD :'pw';"
@@ -105,16 +109,24 @@ REGISTRY_URL=http://127.0.0.1:8000
 WEATHER_URL=http://127.0.0.1:8001
 PLANNER_TIMEZONE=${PLAN_TIMEZONE}
 EOT
+write_env agent-service <<EOT
+REGISTRY_URL=http://127.0.0.1:8000
+PLANNER_URL=http://127.0.0.1:8002
+AGENT_DATABASE_URL=postgresql+psycopg://registry:${pg_pw_encoded}@127.0.0.1:5432/agent
+AWS_REGION=${AWS_REGION}
+BEDROCK_MODEL_ID=${BEDROCK_MODEL_ID:-amazon.nova-pro-v1:0}
+EOT
 write_env frontend <<EOT
 REGISTRY_URL=http://127.0.0.1:8000
 WEATHER_URL=http://127.0.0.1:8001
 PLANNER_URL=http://127.0.0.1:8002
+AGENT_URL=http://127.0.0.1:8003
 PLAN_TIMEZONE=${PLAN_TIMEZONE}
 EOT
 
 # ---------------------------------------------------------------- dependencies
 log "Python dependencies"
-for svc in registry-service weather-service planner-service; do
+for svc in registry-service weather-service planner-service agent-service; do
   (cd "$APP_DIR/services/$svc" && uv sync --locked --no-dev)
 done
 
@@ -143,6 +155,7 @@ declare -A HEALTH=(
   [registry]=http://127.0.0.1:8000/health
   [weather]=http://127.0.0.1:8001/health
   [planner]=http://127.0.0.1:8002/health
+  [agent]=http://127.0.0.1:8003/health
   [frontend]=http://127.0.0.1:3000/
 )
 failed=0
