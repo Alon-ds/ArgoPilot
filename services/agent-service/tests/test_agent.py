@@ -19,6 +19,13 @@ def chat(client, message="hello", thread_id=None, headers=HEADERS):
     return client.post("/v1/chat", json=body, headers=headers)
 
 
+def started(client, message="hello") -> str:
+    """The thread id of a new conversation; shows the problem body when it did not start."""
+    response = chat(client, message)
+    assert response.status_code == 200, response.text
+    return response.json()["thread_id"]
+
+
 def assert_problem(response, status, code):
     assert response.status_code == status
     assert response.headers["content-type"] == "application/problem+json"
@@ -312,20 +319,15 @@ def test_registry_down_is_a_503_with_retry_after(make_client, upstream):
 
 
 def test_a_garbled_plot_list_is_a_503(make_client, upstream):
-    original = upstream.__call__
-    upstream.__class__.__call__ = lambda self, request: (
-        httpx.Response(200, json={"not": "a list"}) if request.url.path == "/v1/plots" else original(request))
-    try:
-        assert_problem(chat(make_client(FakeModel())), 503, "UNAVAILABLE")
-    finally:
-        upstream.__class__.__call__ = type(upstream).__call__
+    upstream.garble_plots = True
+    assert_problem(chat(make_client(FakeModel())), 503, "UNAVAILABLE")
 
 
 def test_model_down_is_a_503_and_the_thread_recovers(make_client):
     model = FakeModel(triage=[classify(), classify(), classify()],
                       agent=[text("First."), ModelUnavailable("down"), text("Second."), text("Third.")])
     client = make_client(model)
-    thread = chat(client, "one").json()["thread_id"]
+    thread = started(client, "one")
     assert_problem(chat(client, "two", thread), 503, "UNAVAILABLE")
     # The next message first finishes the stopped turn, then answers the new one.
     body = chat(client, "three", thread).json()

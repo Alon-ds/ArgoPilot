@@ -68,6 +68,7 @@ class Upstream:
         self.emitter_status = 200
         self.farm_exists = True
         self.plan_minutes = 248
+        self.garble_plots = False  # answer the plot list with something that is not a list
 
     def plan(self):
         return {"plot_id": NORTH, "days": [
@@ -81,6 +82,8 @@ class Upstream:
             return httpx.Response(500, json={})
         if path.startswith("/v1/farms/"):
             return httpx.Response(200 if self.farm_exists else 404, json={"id": FARM, "name": "Negev"})
+        if path == "/v1/plots" and self.garble_plots:
+            return httpx.Response(200, json={"not": "a list"})
         if path == "/v1/plots":
             return httpx.Response(200, json=[
                 {"id": NORTH, "farm_id": FARM, "name": "North block"},
