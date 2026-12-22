@@ -22,6 +22,25 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check the required secrets are set
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          missing=()
+          for name in EC2_HOST EC2_SSH_KEY POSTGRES_PASSWORD AWS_S3_BUCKET AWS_REGION; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}. Add them under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          case "$EC2_HOST" in
+            *@*|*://*|*" "*) echo "::error::EC2_HOST must be the bare IP or hostname, without user@, a scheme or spaces."; exit 1 ;;
+          esac
       - name: Install the SSH key
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
@@ -30,7 +49,13 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          # ssh-keyscan exits 0 with no output when the host does not answer, so check what it printed.
+          ssh-keyscan -T 10 -H "$EC2_HOST" > /tmp/hostkeys 2>/dev/null || true
+          if [ ! -s /tmp/hostkeys ]; then
+            echo "::error::No SSH answer from EC2_HOST on port 22 within 10 s. Check the instance is running and the security group allows port 22 from GitHub runners."
+            exit 1
+          fi
+          cat /tmp/hostkeys >> ~/.ssh/known_hosts
       - name: Deploy ${{ github.sha }}
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
