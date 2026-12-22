@@ -78,14 +78,14 @@
 
 ## אחרי P3 – שאר הקורס (על סמך המדריכים עצמם)
 
-סדר מומלץ: Docker ← Mid-project (spec) ← RAGFlow ← LangGraph `agent-service` ← Langfuse ← MCP.
+סדר מומלץ: Docker (בוצע) ← RAGFlow ← LangGraph `agent-service` ← Langfuse ← MCP.
 
 ### A. Docker containers (מדריך 23)
 - תרגיל: בדיקות DB של ה-registry, גם על SQLite וגם על PostgreSQL (`postgres:17` עם `--tmpfs` על פורט 5433).
 - דרוש: שכבת גישה לנתונים במודול אחד (היום השאילתות יושבות בתוך ה-handlers ב-`plots.py` ו-`farms.py`), fixture בשם `session`, `tests/test_db.py` ו-100% ענפים.
 - עוד: לא לשנות קוד כדי שטסט יעבור; באג שנמצא ← לעצור ולדווח. ה-job `postgres` ב-CI כבר קיים ואפשר להרחיב אותו.
 
-### B. Mid-project (`tasks/mid_project.md`)
+### B. Mid-project (`tasks/mid_project.md`) – דולג: כבר בוצע בפרויקט נפרד (just4park)
 - Part 1: `docs/spec.md`, עד 4 עמודים: עסק, פתרון, זרימת משתמש, ארכיטקטורה, FR/NFR, מודל נתונים, ארכיטקטורת ענן ב-AWS, תוכנית בדיקות. PR ל-`main`, ולא מתחילים במימוש לפני אישור.
 - Part 2: לפחות 2 שירותים על HTTP, שגיאות מובנות, בדיקות עם mocks, CI ו-CD ל-EC2, פיצ'ר AI עם Langfuse, UI בסיסי, ענפים ו-PR מהיום הראשון.
 - שימו לב: התאריכים במשימה (02-12, 12-12 ו-15-12-2026) כבר עברו ביחס להיום (21-12-2026). כדאי לברר עם הצוות אם יש הארכה.
