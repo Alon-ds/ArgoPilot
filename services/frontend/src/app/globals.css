@@ -138,3 +138,23 @@ h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 650; letter-spacing: -1px; 
   .field-row { gap: 14px; }
   .entry-form button { width: 100%; }
 }
+
+/* Field assistant */
+.chat { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.chat-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-height: 160px; }
+.chat-empty { color: #526c65; padding: 12px 0; }
+.chat-line { max-width: 88%; padding: 10px 14px; border-radius: 10px; background: #eef4f2; overflow-wrap: anywhere; }
+.chat-line p { margin: 2px 0 0; white-space: pre-wrap; }
+.chat-user { align-self: flex-end; background: #154b3b; color: white; }
+.chat-who { font-size: 12px; opacity: 0.75; }
+.chat-error { color: #763818; background: #fbeee7; border: 1px solid #dcac88; border-radius: 8px; padding: 10px 14px; margin: 0; }
+.chat-confirm { border: 2px solid #154b3b; border-radius: 10px; padding: 14px 16px; background: #f6faf8; }
+.chat-confirm ul { margin: 8px 0 12px; padding-left: 20px; }
+.chat-confirm-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.chat-confirm-buttons button, .chat-form button { font: inherit; min-height: 44px; padding: 8px 18px; border-radius: 8px; border: 1px solid #154b3b; cursor: pointer; }
+.chat-yes, .chat-form button { background: #154b3b; color: white; }
+.chat-no { background: white; color: #154b3b; }
+.chat button:disabled { opacity: 0.5; cursor: not-allowed; }
+.chat-form { display: grid; gap: 8px; }
+.chat-form label { font-size: 14px; color: #36534b; }
+.chat-form textarea { font: inherit; padding: 10px 12px; border: 1px solid #9db5ae; border-radius: 8px; resize: vertical; min-height: 64px; }

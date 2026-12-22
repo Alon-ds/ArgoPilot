@@ -128,3 +128,46 @@ export async function getHealth() {
     return { service, up: result.ok };
   }));
 }
+
+// ---- Field assistant (agent-service). Server side only: the browser never sees AGENT_URL. ----
+const pendingSchema = z.array(z.object({ tool: z.string(), arguments: z.record(z.string(), z.unknown()) })).nullable();
+const chatSchema = z.object({
+  thread_id: z.uuid(), reply: z.string().nullable(),
+  route: z.enum(["agent", "agronomist"]).nullable(), pending: pendingSchema,
+});
+const historySchema = z.object({
+  thread_id: z.uuid(), pending: pendingSchema,
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string() })),
+});
+export type ChatReply = z.infer<typeof chatSchema>;
+export type ChatHistory = z.infer<typeof historySchema>;
+export type PendingActions = z.infer<typeof pendingSchema>;
+
+async function agentRequest<T>(farmId: string, path: string, schema: z.ZodType<T>, body?: unknown): Promise<Result<T>> {
+  try {
+    const response = await fetch(`${config.AGENT_URL.replace(/\/$/, "")}${path}`, {
+      method: body === undefined ? "GET" : "POST", cache: "no-store", redirect: "error",
+      signal: AbortSignal.timeout(config.AGENT_TIMEOUT_MS),
+      headers: { Accept: "application/json", "X-Farm-Id": farmId, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      if (response.status === 404) return { ok: false, message: "This conversation was not found. Start a new one." };
+      if (response.status === 409) return { ok: false, message: "Answer the pending question first." };
+      if (response.status === 422) return { ok: false, message: "The assistant could not accept this message." };
+      return { ok: false, message: "The assistant is unavailable right now. Nothing was changed. Try again shortly." };
+    }
+    const parsed = schema.safeParse(await response.json());
+    if (!parsed.success) return { ok: false, message: "The assistant returned an unreadable answer. Nothing was changed." };
+    return { ok: true, data: parsed.data };
+  } catch {
+    return { ok: false, message: "The assistant could not be reached or took too long. Nothing was changed. Try again shortly." };
+  }
+}
+
+export const sendChat = (farmId: string, message: string, threadId?: string) =>
+  agentRequest(farmId, "/v1/chat", chatSchema, { message, ...(threadId ? { thread_id: threadId } : {}) });
+export const confirmChat = (farmId: string, threadId: string, answer: "yes" | "no") =>
+  agentRequest(farmId, `/v1/chat/${encodeURIComponent(threadId)}/confirm`, chatSchema, { answer });
+export const getChatHistory = (farmId: string, threadId: string) =>
+  agentRequest(farmId, `/v1/chat/${encodeURIComponent(threadId)}`, historySchema);

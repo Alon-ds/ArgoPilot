@@ -6,6 +6,6 @@ export default defineConfig({
     { command: "node tests/mock-services.mjs", port: 18080, reuseExistingServer: false },
     { command: "npm run start -- --hostname 127.0.0.1 --port 3100", port: 3100,
       reuseExistingServer: false,
-      env: { REGISTRY_URL: "http://127.0.0.1:18080/registry", WEATHER_URL: "http://127.0.0.1:18080/weather", PLANNER_URL: "http://127.0.0.1:18080/planner", SERVICE_TIMEOUT_MS: "500", PLAN_TIMEZONE: "Asia/Jerusalem" } },
+      env: { REGISTRY_URL: "http://127.0.0.1:18080/registry", WEATHER_URL: "http://127.0.0.1:18080/weather", PLANNER_URL: "http://127.0.0.1:18080/planner", AGENT_URL: "http://127.0.0.1:18080/agent", SERVICE_TIMEOUT_MS: "500", PLAN_TIMEZONE: "Asia/Jerusalem" } },
   ],
 });

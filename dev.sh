@@ -68,6 +68,13 @@ uv run uvicorn main:app --factory --host 127.0.0.1 --port 18002 --no-access-log 
   > "$REPO/tmp/logs/planner.log" 2>&1 &
 echo $! >> "$PIDS_FILE"
 
+# --- Agent (18003) ---
+cd "$REPO/services/agent-service"
+REGISTRY_URL=http://127.0.0.1:18000 PLANNER_URL=http://127.0.0.1:18002 \
+  uv run uvicorn main:app --factory --host 127.0.0.1 --port 18003 --no-access-log \
+  > "$REPO/tmp/logs/agent.log" 2>&1 &
+echo $! >> "$PIDS_FILE"
+
 # --- Frontend (3000) ---
 cd "$REPO/services/frontend"
 npm run dev > "$REPO/tmp/logs/frontend.log" 2>&1 &
@@ -77,6 +84,7 @@ echo $! >> "$PIDS_FILE"
 wait_healthy "registry"  "http://127.0.0.1:18000/health"
 wait_healthy "weather"   "http://127.0.0.1:18001/health"
 wait_healthy "planner"   "http://127.0.0.1:18002/health"
+wait_healthy "agent"     "http://127.0.0.1:18003/health"
 wait_healthy "frontend"  "http://localhost:3000/"
 
 echo ""
@@ -85,6 +93,7 @@ echo "  Frontend  → http://localhost:3000"
 echo "  Registry  → http://127.0.0.1:18000"
 echo "  Weather   → http://127.0.0.1:18001"
 echo "  Planner   → http://127.0.0.1:18002"
+echo "  Agent     → http://127.0.0.1:18003"
 echo ""
 echo "Logs: $REPO/tmp/logs/"
 echo "Stop: ./dev.sh stop"
