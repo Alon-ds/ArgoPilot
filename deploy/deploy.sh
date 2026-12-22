@@ -9,13 +9,15 @@
 #   REPO_URL            https clone URL, e.g. https://github.com/owner/repo.git
 #   GH_TOKEN            read-only token used for the fetch; never written to disk
 #   POSTGRES_PASSWORD   database password (Actions secret)
-#   AWS_S3_BUCKET, AWS_REGION   registry photo storage and the agent's Bedrock region. No access keys: the
+#   AWS_S3_BUCKET (may be empty), AWS_REGION   registry photo storage and the agent's Bedrock region. No access keys: the
 #                       instance uses its IAM role.
 # Optional: APP_DIR (default ~/ArgoPilot), PLAN_TIMEZONE (default Asia/Jerusalem)
 set -euo pipefail
 
 : "${DEPLOY_SHA:?}" "${REPO_URL:?}" "${GH_TOKEN:?}" "${POSTGRES_PASSWORD:?}"
-: "${AWS_S3_BUCKET:?}" "${AWS_REGION:?}"
+: "${AWS_REGION:?}"
+# The bucket may be empty until one exists: the registry then answers photo routes with an error.
+: "${AWS_S3_BUCKET?}"
 APP_DIR="${APP_DIR:-$HOME/ArgoPilot}"
 PLAN_TIMEZONE="${PLAN_TIMEZONE:-Asia/Jerusalem}"
 APP_USER="$(id -un)"
@@ -151,7 +153,10 @@ for name in "${SERVICES[@]}"; do
 done
 sudo systemctl daemon-reload
 for name in "${SERVICES[@]}"; do sudo systemctl enable "agropilot-$name" >/dev/null 2>&1; done
-sudo systemctl disable --now registry.service >/dev/null 2>&1 || true   # the old single-service unit
+# Older hand-made single-service units would hold port 8000.
+for old in registry.service argopilot.service; do
+  sudo systemctl disable --now "$old" >/dev/null 2>&1 || true
+done
 
 # restart returns before the process is up, so each service is polled below.
 declare -A HEALTH=(

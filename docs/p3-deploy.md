@@ -19,7 +19,8 @@ EC2 (Elastic IP)
 2. Attach the `agropilot-registry` instance profile from the S3 tutorial. The pipeline writes `AWS_S3_BUCKET` and
    `AWS_REGION`, never access keys.
 3. Repository secrets: `EC2_HOST` (the Elastic IP), `EC2_SSH_KEY` (private key of user `ubuntu`),
-   `POSTGRES_PASSWORD`, `AWS_S3_BUCKET`, `AWS_REGION`.
+   `POSTGRES_PASSWORD`, `AWS_REGION`, and `AWS_S3_BUCKET` (may stay empty until the bucket exists: photo routes
+   then return an error and everything else works).
    Optional, for Langfuse tracing of the agent: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`
    (empty = tracing off). Langfuse itself needs its own machine or at least 8 GB free; use Langfuse Cloud if the
    instance is small. Create the keys in the Langfuse project settings.
@@ -49,6 +50,9 @@ so every service goes back to that commit while `main` on GitHub stays where it 
 - [ ] Open `http://<elastic-ip>:3000` and read today's plan for North block.
 
 ## Known limits
+
+- Without an Elastic IP the public address changes when the instance stops and starts: update `EC2_HOST` then.
+- The deploy disables the hand-made `registry.service` and `argopilot.service` units, which held port 8000.
 
 - The database schema comes from `seed.py` (no migrations yet): a later schema change needs a migration step.
 - The ssh host key is learned with `ssh-keyscan` on each run. Pin it in a secret if that matters to you.
