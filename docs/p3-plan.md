@@ -107,7 +107,7 @@
 - אחרי שמקימים פרויקט `agropilot` ומקבלים מפתחות, מוסיפים אותם ל-`.env` של `agent-service`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`, `LANGFUSE_TRACING_ENVIRONMENT`. המפתח הסודי נשמר רק כסוד.
 - instrumentation: session = `thread_id`, user = החווה, ו-tags.
 
-### F. MCP (מדריך 22)
+### F. MCP (מדריך 22): נכתב, לא נבדק מול שרתים אמיתיים (`.mcp.json`, `docs/mcp.md`)
 - `.mcp.json` בשורש הריפו: GitHub (HTTP עם `headersHelper` שמבוסס על `gh auth token`) ו-AWS (stdio דרך `uvx mcp-proxy-for-aws`).
 - אפשרות מתקדמת: לחשוף את AgroPilot עצמו כ-MCP server, או לחבר את סוכן LangGraph לשרתי MCP.
 
