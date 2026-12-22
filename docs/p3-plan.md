@@ -91,7 +91,7 @@
 - שימו לב: התאריכים במשימה (02-12, 12-12 ו-15-12-2026) כבר עברו ביחס להיום (21-12-2026). כדאי לברר עם הצוות אם יש הארכה.
 - צריך פרויקט שהוא לא עותק של AgroPilot. זו החלטה שלך, ולא משהו שאפשר לקבל ממני כברירת מחדל.
 
-### C. RAGFlow (מדריך 19)
+### C. RAGFlow (מדריך 19): runbook ב-`docs/ragflow.md`, לא הורץ (דורש מכונה של 16GB ומפתח Bedrock ממך)
 - דורש מכונה עם 4 ליבות, 16GB RAM פנויים ו-50GB דיסק. ה-EC2 הנוכחי לא יספיק, ולכן אין להריץ אותו עליו.
 - שלבים: `git clone` של ragflow ו-`git checkout v1.0.0-rc2`, `docker compose up -d`, התחברות ב-`http://<ip>`, חיבור Bedrock (מפתח API באזור `us-east-1`; מודלים `amazon.nova-pro-v1:0` ו-`amazon.titan-embed-text-v2:0`).
 - אחר כך: העלאת מסמכי FAO-56 ופתקי `agropilot-notes/`, בדיקת ה-chunks, בדיקת retrieval והקמת chat assistant.
