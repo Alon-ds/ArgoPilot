@@ -59,3 +59,15 @@ jobs:
           node-version: '22'
       - name: Fail only on critical
         run: npm audit --audit-level=critical
+
+  # The required status check is named "audit". It stays one stable name while the work above is split into jobs.
+  audit:
+    needs: [gate-tests, python, frontend]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail unless every audit job passed
+        run: |
+          echo "gate-tests=${{ needs.gate-tests.result }} python=${{ needs.python.result }} frontend=${{ needs.frontend.result }}"
+          [ "${{ needs.gate-tests.result }}" = success ] && [ "${{ needs.python.result }}" = success ] && [ "${{ needs.frontend.result }}" = success ]
