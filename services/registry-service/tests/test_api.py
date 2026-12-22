@@ -77,6 +77,10 @@ class RegistryTests(unittest.IsolatedAsyncioTestCase):
     async def test_health_and_missing_route(self):
         status, _, body = await self.request("GET", "/health")
         self.assertEqual((status, body), (200, {"status": "ok"}))
+        status, headers, body = await self.request("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers[b"content-type"], b"application/json")
+        self.assertEqual(body, {"service": "AgroPilot registry-service", "status": "ok"})
         self.assert_problem(await self.request("GET", "/missing"), 404, "NOT_FOUND")
 
     async def test_catalogs_and_rejected_writes(self):
