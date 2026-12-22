@@ -13,6 +13,7 @@ from langgraph.types import Command
 from sqlalchemy.engine import make_url
 
 from config import Settings
+from tracing import Tracer
 from errors import register_error_handlers
 from graph import build_graph
 from model import BedrockModel, Model
@@ -75,15 +76,18 @@ def create_app(settings: Settings | None = None, *, model: Model | None = None,
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         store = Store(make_engine(settings.agent_database_url))
+        tracer = Tracer(settings)
         with httpx.Client(timeout=settings.upstream_timeout_seconds, transport=transport) as client, \
                 checkpointer_for(settings.agent_database_url) as checkpointer:
             tools = Tools(client, str(settings.registry_url), str(settings.planner_url),
                           store, settings.max_adjustment_percent)
             app.state.store = store
+            app.state.tracer = tracer
             app.state.graph = build_graph(
                 model=model or BedrockModel(settings), tools=tools, client=client,
                 registry_url=str(settings.registry_url), store=store, checkpointer=checkpointer)
             yield
+        tracer.close()
         store.engine.dispose()
 
     app = FastAPI(title="AgroPilot agent-service", version="0.1.0", lifespan=lifespan)
@@ -106,10 +110,11 @@ def create_app(settings: Settings | None = None, *, model: Model | None = None,
                 raise HTTPException(409, "Answer the pending confirmation first.")
             if snapshot.next:
                 # An earlier turn stopped half way (model or service down). Finish it first.
-                graph.invoke(None, config)
+                graph.invoke(None, request.app.state.tracer.config(config, farm_id, thread_id, "chat-resume"))
         message = {"role": "user", "content": [{"text": body.message}]}
         result = graph.invoke({"messages": [message], "farm_id": str(farm_id),
-                               "thread_id": str(thread_id)}, config)
+                               "thread_id": str(thread_id)},
+                              request.app.state.tracer.config(config, farm_id, thread_id, "chat"))
         return build_response(thread_id, result)
 
     @router.post("/{thread_id}/confirm", response_model=ChatResponse)
@@ -121,7 +126,8 @@ def create_app(settings: Settings | None = None, *, model: Model | None = None,
             raise HTTPException(404, "Conversation not found.")
         if not pending_actions(snapshot):
             raise HTTPException(409, "Nothing is waiting for a confirmation.")
-        result = graph.invoke(Command(resume=body.answer), config)
+        result = graph.invoke(Command(resume=body.answer),
+                              request.app.state.tracer.config(config, farm_id, thread_id, "confirm"))
         return build_response(thread_id, result)
 
     @router.get("/{thread_id}", response_model=History)

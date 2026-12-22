@@ -62,3 +62,11 @@ The graph is tested **without a model and without the services**: a scripted fak
 registry and planner, and a real database. They cover the edges, the plot guard, the approval flow, persistence across a
 restart and the failure paths, and prove nothing about the quality of the model's answers. Set `TEST_POSTGRES_URL` to run
 every database test on PostgreSQL as well (each test gets its own schema); CI does. Coverage must stay at 100% (lines and branches).
+
+## Tracing (Langfuse)
+
+Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST` and every chat turn is traced: one trace per
+request (`chat`, `confirm`, `chat-resume`) with the graph nodes, model calls and tool results inside. The conversation is
+the Langfuse **session** and the farm is the **user**, so one thread reads as one session. Without both keys tracing is off.
+A Langfuse that is down or misconfigured only means untraced requests, never a failed chat. Grower messages are sent to
+Langfuse, so point `LANGFUSE_HOST` at an instance you control.

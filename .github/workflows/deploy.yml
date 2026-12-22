@@ -40,11 +40,15 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
+          # Optional: tracing stays off while these are empty.
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
         run: |
           # Values and script go over stdin into a 0600 temp file (no secret in a process list),
           # and the script itself gets /dev/null as stdin so nothing it runs can eat it.
           {
-            for name in DEPLOY_SHA REPO_URL GH_TOKEN POSTGRES_PASSWORD AWS_S3_BUCKET AWS_REGION; do
+            for name in DEPLOY_SHA REPO_URL GH_TOKEN POSTGRES_PASSWORD AWS_S3_BUCKET AWS_REGION LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST; do
               printf 'export %s=%q\n' "$name" "${!name}"
             done
             cat deploy/deploy.sh

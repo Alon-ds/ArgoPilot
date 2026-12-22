@@ -20,6 +20,9 @@ EC2 (Elastic IP)
    `AWS_REGION`, never access keys.
 3. Repository secrets: `EC2_HOST` (the Elastic IP), `EC2_SSH_KEY` (private key of user `ubuntu`),
    `POSTGRES_PASSWORD`, `AWS_S3_BUCKET`, `AWS_REGION`.
+   Optional, for Langfuse tracing of the agent: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`
+   (empty = tracing off). Langfuse itself needs its own machine or at least 8 GB free; use Langfuse Cloud if the
+   instance is small. Create the keys in the Langfuse project settings.
 4. Branch protection on `main` that requires the CI checks, because the deploy runs on the merge itself.
 
 ## What one run does
