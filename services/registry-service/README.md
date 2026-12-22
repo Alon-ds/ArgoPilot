@@ -58,6 +58,13 @@ Check that the service is running at <http://127.0.0.1:8000/health>. It returns:
 {"status": "ok"}
 ```
 
+`GET /` returns the service name and status, so the root address of a deployed
+server answers too:
+
+```json
+{"service": "AgroPilot registry-service", "status": "ok"}
+```
+
 The VS Code configuration in the repository root (`.vscode/launch.json`) can also start the service through Run and Debug.
 Restart a running server after code changes, or use Uvicorn's `--reload` option
 for development. Interactive API documentation: <http://127.0.0.1:8000/docs>.
