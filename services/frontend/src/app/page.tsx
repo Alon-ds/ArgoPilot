@@ -14,7 +14,7 @@ export default async function HomePage() {
     {farms.ok && farms.data.map((farm) => {
       const farmPlots = plots.ok ? plots.data.filter((plot) => plot.farm_id === farm.id) : [];
       return <section className="farm" key={farm.id} aria-labelledby={`farm-${farm.id}`}>
-        <div className="farm-heading"><h2 id={`farm-${farm.id}`}>{farm.name}</h2>{plots.ok && <span>{farmPlots.length} {farmPlots.length === 1 ? "plot" : "plots"}</span>}</div>
+        <div className="farm-heading"><h2 id={`farm-${farm.id}`}>{farm.name}</h2><Link href={`/farms/${encodeURIComponent(farm.id)}/chat`} prefetch={false} className="plot-link-label">Ask the assistant <span aria-hidden="true">›</span></Link>{plots.ok && <span>{farmPlots.length} {farmPlots.length === 1 ? "plot" : "plots"}</span>}</div>
         {plots.ok && farmPlots.length === 0 && <p className="empty">No plots registered for this farm.</p>}
         <ul className="plot-list">{farmPlots.map((plot) => <li key={plot.id}>
           <Link href={`/plots/${encodeURIComponent(plot.id)}`} prefetch={false}>

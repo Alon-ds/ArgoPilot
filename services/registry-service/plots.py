@@ -1,10 +1,10 @@
 """Plot lifecycle endpoints and farm filtering."""
 
-import sqlite3
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Response
 
+import repository
 from database import connect_database
 from schemas import Plot, PlotCreate, PlotPatch
 
@@ -12,31 +12,21 @@ from schemas import Plot, PlotCreate, PlotPatch
 router = APIRouter(prefix="/v1/plots", tags=["plots"])
 
 
-def find_plot(connection: sqlite3.Connection, plot_id: str) -> dict:
-    row = connection.execute("SELECT * FROM plots WHERE id = ?", (plot_id,)).fetchone()
-    if row is None:
+def find_plot(connection, plot_id: str) -> dict:
+    plot = repository.get_plot(connection, plot_id)
+    if plot is None:
         raise HTTPException(status_code=404, detail="Plot not found.")
-    return dict(row)
+    return plot
 
 
-def validate_references(connection: sqlite3.Connection, plot: dict) -> None:
-    for field, table in (
-        ("farm_id", "farms"),
-        ("crop_id", "crops"),
-        ("soil_id", "soils"),
-        ("emitter_id", "emitters"),
-    ):
-        if connection.execute(
-            f"SELECT 1 FROM {table} WHERE id = ?", (plot[field],)
-        ).fetchone() is None:
+def validate_references(connection, plot: dict) -> None:
+    for field in ("farm_id", "crop_id", "soil_id", "emitter_id"):
+        if not repository.reference_exists(connection, field, plot[field]):
             raise HTTPException(status_code=422, detail=f"{field} does not exist.")
 
 
-def validate_unique_name(connection: sqlite3.Connection, plot: dict) -> None:
-    if connection.execute(
-        "SELECT 1 FROM plots WHERE farm_id = ? AND name = ? AND id != ?",
-        (plot["farm_id"], plot["name"], plot["id"]),
-    ).fetchone():
+def validate_unique_name(connection, plot: dict) -> None:
+    if repository.plot_name_taken(connection, plot["farm_id"], plot["name"], plot["id"]):
         raise HTTPException(status_code=409, detail="A plot with this name already exists in the farm.")
 
 
@@ -47,24 +37,14 @@ def create_plot(body: PlotCreate):
         connection.execute("BEGIN IMMEDIATE")
         validate_references(connection, plot)
         validate_unique_name(connection, plot)
-        columns = ", ".join(plot)
-        placeholders = ", ".join("?" for _ in plot)
-        connection.execute(
-            f"INSERT INTO plots ({columns}) VALUES ({placeholders})", tuple(plot.values())
-        )
+        repository.insert_plot(connection, plot)
     return plot
 
 
 @router.get("", response_model=list[Plot])
 def list_plots(farm_id: UUID | None = None):
     with connect_database() as connection:
-        if farm_id is None:
-            rows = connection.execute("SELECT * FROM plots ORDER BY id")
-        else:
-            rows = connection.execute(
-                "SELECT * FROM plots WHERE farm_id = ? ORDER BY id", (str(farm_id),)
-            )
-        return [dict(row) for row in rows]
+        return repository.list_plots(connection, None if farm_id is None else str(farm_id))
 
 
 @router.get("/{plot_id}", response_model=Plot)
@@ -82,12 +62,7 @@ def update_plot(plot_id: UUID, body: PlotPatch):
         plot.update(changes)
         validate_references(connection, plot)
         validate_unique_name(connection, plot)
-        if changes:
-            assignments = ", ".join(f"{field} = ?" for field in changes)
-            connection.execute(
-                f"UPDATE plots SET {assignments} WHERE id = ?",
-                (*changes.values(), str(plot_id)),
-            )
+        repository.update_plot(connection, str(plot_id), changes)
     return plot
 
 
@@ -96,5 +71,5 @@ def delete_plot(plot_id: UUID) -> Response:
     with connect_database() as connection:
         connection.execute("BEGIN IMMEDIATE")
         find_plot(connection, str(plot_id))
-        connection.execute("DELETE FROM plots WHERE id = ?", (str(plot_id),))
+        repository.delete_plot(connection, str(plot_id))
     return Response(status_code=204)

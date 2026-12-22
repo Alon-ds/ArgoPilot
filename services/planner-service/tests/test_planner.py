@@ -463,3 +463,28 @@ def test_refill_drags_beyond_the_seven_day_forecast_horizon():
     assert rem == sorted(rem, reverse=True) and rem[-1] == pytest.approx(43050)
     assert days[-1]["irrigation_status"] == "CONTINUING"
     assert days[-1]["irrigation_in_progress"] is True
+
+
+def test_arithmetic_failure_in_the_projection_is_an_upstream_503(upstream, monkeypatch):
+    import main
+
+    def boom(*args, **kwargs):
+        raise ArithmeticError("overflow")
+
+    monkeypatch.setattr(main, "project", boom)
+    client, _ = client_for(upstream)
+    with client:
+        response = client.get(f"/v1/plots/{upstream['plot']['id']}/plan")
+    assert response.status_code == 503
+    assert response.json() == {
+        "code": "UPSTREAM_UNAVAILABLE",
+        "detail": "registry-service/weather-service calculation unavailable or returned invalid data.",
+    }
+
+
+def test_app_factory_reads_settings_from_the_environment(monkeypatch):
+    import main
+
+    monkeypatch.setenv("REGISTRY_URL", "http://registry")
+    monkeypatch.setenv("WEATHER_URL", "http://weather")
+    assert main.app().title

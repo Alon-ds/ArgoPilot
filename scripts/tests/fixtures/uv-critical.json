@@ -1,0 +1,49 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "summary": {
+    "audited_packages": 3,
+    "vulnerabilities": 2,
+    "adverse_statuses": 0
+  },
+  "vulnerabilities": [
+    {
+      "dependency": {
+        "name": "examplepkg",
+        "version": "1.0.0"
+      },
+      "id": "GHSA-crit-0000-0001",
+      "display_id": "GHSA-crit-0000-0001",
+      "aliases": [
+        "CVE-0000-0001"
+      ],
+      "summary": "fixture",
+      "description": "fixture",
+      "link": "",
+      "fix_versions": [
+        "9.9.9"
+      ],
+      "published": "2026-01-01T00:00:00Z",
+      "modified": "2026-01-01T00:00:00Z"
+    },
+    {
+      "dependency": {
+        "name": "otherpkg",
+        "version": "2.0.0"
+      },
+      "id": "GHSA-high-0000-0002",
+      "display_id": "GHSA-high-0000-0002",
+      "aliases": [],
+      "summary": "fixture",
+      "description": "fixture",
+      "link": "",
+      "fix_versions": [
+        "9.9.9"
+      ],
+      "published": "2026-01-01T00:00:00Z",
+      "modified": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "adverse_statuses": []
+}

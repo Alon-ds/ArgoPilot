@@ -229,6 +229,7 @@ async def test_provider_failure_retries_then_503_without_cache(failure):
         lambda p: p["daily"]["time"].__setitem__(1, "invalid"),
         lambda p: p["daily_units"].__setitem__("rain_sum", "inch"),
         lambda p: p.pop("daily_units"),
+        lambda p: p.__setitem__("daily", []),
         lambda p: p["daily"]["time"].reverse(),
     ],
 )
@@ -381,3 +382,60 @@ async def test_local_midnight_requires_coverage_even_with_fresh_cache():
 def test_unknown_forecast_timezone_is_a_startup_error():
     with pytest.raises(ValidationError, match="FORECAST_TIMEZONE"):
         Settings(_env_file=None, forecast_timezone="Mars/Olympus")
+
+
+class SequenceClock:
+    """Returns each time once, then keeps returning the last one."""
+
+    def __init__(self, *times):
+        self.times = list(times)
+
+    def __call__(self):
+        return self.times.pop(0) if len(self.times) > 1 else self.times[0]
+
+
+async def test_week_that_crosses_local_midnight_during_refresh_is_never_accepted():
+    late = datetime(2026, 11, 19, 23, 59, tzinfo=UTC)
+    early = datetime(2026, 11, 20, 0, 1, tzinfo=UTC)
+    provider = Provider()
+    clock = SequenceClock(late, late, early)  # fetch date, fetched_at, then the coverage check
+    async with client_for(provider, clock) as client:
+        response = await forecast(client)
+    assert response.status_code == 503
+    assert response.json()["code"] == "UNAVAILABLE"
+    assert len(provider.calls) == 3  # every retry is spent, nothing is cached
+
+
+async def test_midnight_between_refresh_and_response_is_a_503_not_a_short_week():
+    late = datetime(2026, 11, 19, 23, 59, tzinfo=UTC)
+    early = datetime(2026, 11, 20, 0, 1, tzinfo=UTC)
+    provider = Provider()
+    clock = SequenceClock(late, late, late, early)
+    async with client_for(provider, clock) as client:
+        response = await forecast(client, days=7)
+    assert response.status_code == 503
+    assert len(provider.calls) == 1
+
+
+class BlockedProvider:
+    def __init__(self):
+        self.started = asyncio.Event()
+
+    async def __call__(self, request):
+        self.started.set()
+        await asyncio.Event().wait()
+
+
+async def test_shutdown_cancels_an_inflight_refresh():
+    provider = BlockedProvider()
+    async with client_for(provider) as client:
+        request = asyncio.create_task(forecast(client))
+        await asyncio.wait_for(provider.started.wait(), timeout=2)
+    results = await asyncio.gather(request, return_exceptions=True)
+    assert isinstance(results[0], BaseException)  # the waiting client never gets a forecast
+
+
+async def test_app_owns_and_closes_its_own_provider_client_when_none_is_injected():
+    app = create_app(settings=Settings(_env_file=None))
+    async with app.router.lifespan_context(app):
+        assert app.state.forecasts.cache == {}

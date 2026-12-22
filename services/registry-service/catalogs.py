@@ -4,6 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 
+import repository
 from database import connect_database
 from schemas import Crop, Emitter, Soil
 
@@ -14,17 +15,15 @@ Catalog = Literal["crops", "soils", "emitters"]
 
 def list_catalog(table: Catalog) -> list[dict]:
     with connect_database() as connection:
-        return [dict(row) for row in connection.execute(f"SELECT * FROM {table} ORDER BY id")]
+        return repository.list_catalog(connection, table)
 
 
 def get_catalog_item(table: Catalog, item_id: str) -> dict:
     with connect_database() as connection:
-        row = connection.execute(
-            f"SELECT * FROM {table} WHERE id = ?", (item_id,)
-        ).fetchone()
+        row = repository.get_catalog_item(connection, table, item_id)
     if row is None:
         raise HTTPException(status_code=404, detail=f"Item not found in {table}.")
-    return dict(row)
+    return row
 
 
 @router.get("/crops", response_model=list[Crop])

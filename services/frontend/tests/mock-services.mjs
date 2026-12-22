@@ -6,6 +6,40 @@ const soils = [{ id: "loam", name: "Loam", available_water_mm_per_m: 175 }, { id
 const emitters = [{ id: "dripnet-pc-1.0", name: "DripNet PC", flow_lph: 1 }, { id: "dripnet-pc-1.6", name: "DripNet PC", flow_lph: 1.6 }];
 const problem = (status, title, detail, code) => ({ type: "about:blank", title, status, detail, code });
 let mode = "normal";
+const threads = new Map(); // thread id -> { messages, pending }
+const emitterAction = [{ tool: "change_emitter", arguments: { plot_id: plot.id, emitter_id: "dripnet-pc-1.6" } }];
+
+function agent(req, url, body, send) {
+  if (mode === "agent-down") return send(problem(503, "Service Unavailable", "The language model is unavailable.", "UNAVAILABLE"), 503);
+  if (req.headers["x-farm-id"] !== farm.id) return send(problem(404, "Not Found", "Farm not found.", "NOT_FOUND"), 404);
+  const route = url.pathname.slice("/agent".length);
+  const thread = (id) => threads.get(id);
+  const reply = (id, text, extra = {}) => {
+    const t = thread(id);
+    if (text) t.messages.push({ role: "assistant", text });
+    return send({ thread_id: id, reply: text ?? null, route: "agent", pending: t.pending, ...extra });
+  };
+  if (req.method === "POST" && route === "/v1/chat") {
+    const input = JSON.parse(body);
+    const id = input.thread_id ?? crypto.randomUUID();
+    if (!threads.has(id)) threads.set(id, { messages: [], pending: null });
+    thread(id).messages.push({ role: "user", text: input.message });
+    if (/emitter/i.test(input.message)) { thread(id).pending = emitterAction; return reply(id, null); }
+    if (/yellow/i.test(input.message)) return reply(id, "I've passed this to our agronomist. They will call you within 2 hours.", { route: "agronomist" });
+    return reply(id, "Water South tomato block 38 minutes today.");
+  }
+  const confirm = route.match(/^\/v1\/chat\/([^/]+)\/confirm$/);
+  if (req.method === "POST" && confirm && thread(confirm[1])) {
+    const yes = JSON.parse(body).answer === "yes";
+    thread(confirm[1]).pending = null;
+    return reply(confirm[1], yes ? "Done. East block now has the new emitter." : "OK, I left it as it was.");
+  }
+  const history = route.match(/^\/v1\/chat\/([^/]+)$/);
+  if (req.method === "GET" && history && thread(history[1])) {
+    return send({ thread_id: history[1], messages: thread(history[1]).messages, pending: thread(history[1]).pending });
+  }
+  return send(problem(404, "Not Found", "Conversation not found.", "NOT_FOUND"), 404);
+}
 
 function handle(req, res, body) {
   const url = new URL(req.url, "http://localhost");
@@ -16,6 +50,7 @@ function handle(req, res, body) {
     if (mode === "health-down" && url.pathname.startsWith("/weather")) return send({ status: "error" }, 503);
     return send({ status: "ok" });
   }
+  if (url.pathname.startsWith("/agent/")) return agent(req, url, body, send);
   if (mode === "registry-down" && url.pathname.startsWith("/registry")) return send({ detail: "Database unavailable" }, 503);
   if (req.method === "POST" && url.pathname.startsWith("/registry/v1/")) {
     if (mode === "reject") return send(problem(422, "Unprocessable Entity", "planting_date: planting_date must not be in the future", "VALIDATION"), 422);

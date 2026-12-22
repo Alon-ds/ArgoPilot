@@ -1,0 +1,15 @@
+[Unit]
+Description=AgroPilot weather
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@/services/weather-service
+EnvironmentFile=@APP_DIR@/services/weather-service/.env
+ExecStart=@APP_DIR@/services/weather-service/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001 --no-access-log
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

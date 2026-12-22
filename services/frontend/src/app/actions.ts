@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createFarm, createPlot, deletePlot } from "@/lib/services";
+import { confirmChat, createFarm, createPlot, deletePlot, sendChat, type ChatReply, type Result } from "@/lib/services";
 
 export type FormState =
   | { ok: boolean; message: string; values?: Record<string, string>; invalid?: string[]; submittedAt?: number }
@@ -76,4 +76,24 @@ export async function deletePlotAction(_previous: FormState, formData: FormData)
   revalidatePath("/");
   revalidatePath("/manage");
   return { ok: true, message: "Plot deleted." };
+}
+
+// ---- Field assistant. Called from the chat panel; validated again here because anyone can POST to an action. ----
+const chatInput = z.object({
+  farmId: z.uuid(),
+  threadId: z.uuid().optional(),
+  message: z.string().trim().min(1, "Write a message.").max(2000, "Keep the message under 2000 characters."),
+});
+const confirmInput = z.object({ farmId: z.uuid(), threadId: z.uuid(), answer: z.enum(["yes", "no"]) });
+
+export async function sendChatAction(input: { farmId: string; threadId?: string; message: string }): Promise<Result<ChatReply>> {
+  const parsed = chatInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: firstIssue(parsed.error) };
+  return sendChat(parsed.data.farmId, parsed.data.message, parsed.data.threadId);
+}
+
+export async function confirmChatAction(input: { farmId: string; threadId: string; answer: "yes" | "no" }): Promise<Result<ChatReply>> {
+  const parsed = confirmInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose yes or no." };
+  return confirmChat(parsed.data.farmId, parsed.data.threadId, parsed.data.answer);
 }
