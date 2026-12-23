@@ -15,6 +15,10 @@ app.include_router(photos_router)
 
 
 @app.get("/health")
+def broken_health() -> dict[str, str]:
+    raise RuntimeError("intentional break")
+
+@app.get("/health-old")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
