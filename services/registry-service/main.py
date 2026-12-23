@@ -16,7 +16,8 @@ app.include_router(photos_router)
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    # INTENTIONALLY BROKEN - this will cause deploy to fail
+    raise RuntimeError("Health check deliberately broken for P3 demo")
 
 
 @app.get("/")
