@@ -57,8 +57,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: services/frontend/package-lock.json
+      - run: npm ci
+      - name: Audit and report
+        run: npm audit --json > ../../audit-report-npm.json || true
       - name: Fail only on critical
-        run: npm audit --audit-level=critical
+        run: python3 ../../scripts/audit_gate.py npm --report ../../audit-report-npm.json
 
   # The required status check is named "audit". It stays one stable name while the work above is split into jobs.
   audit:
